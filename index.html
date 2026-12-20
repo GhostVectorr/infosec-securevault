@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureVault — Encrypted Password &amp; Notes Manager</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif}
+  :root{--bg:#0b1120;--bg2:#0f172a;--card:#16213b;--card2:#1b2a4a;--line:#26365e;--txt:#e7edf9;--mut:#93a4c4;--acc:#38bdf8;--acc2:#2563eb;--grn:#22c55e;--red:#ef4444;--amb:#f59e0b;--teal:#2dd4bf}
+  body{background:radial-gradient(1100px 550px at 85% -10%,#1d3a6e 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#123a3a 0%,transparent 55%),var(--bg);color:var(--txt);min-height:100vh}
+  button{cursor:pointer;border:none;border-radius:9px;font-weight:600;transition:.15s}
+  input,select,textarea{background:#0d1730;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:11px 13px;width:100%;font-size:14px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+  label{font-size:12px;color:var(--mut);display:block;margin:12px 0 5px;font-weight:600;letter-spacing:.03em}
+  .btn{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;padding:12px 20px;font-size:14px}
+  .btn:hover{filter:brightness(1.12)}
+  .btn-ghost{background:#1b2a4a;color:var(--txt);border:1px solid var(--line);padding:10px 16px;font-size:13px}
+  .btn-ghost:hover{border-color:var(--acc)}
+  .btn-red{background:#3a1620;color:#fca5a5;border:1px solid #7f1d2d;padding:8px 13px;font-size:12px}
+  .err{color:#fca5a5;font-size:13px;min-height:18px;margin-top:10px}
+  .ok{color:#86efac;font-size:13px;margin-top:10px}
+  .hidden{display:none!important}
+  /* ---------- auth ---------- */
+  .auth-wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:0;max-width:1120px;margin:5vh auto;background:rgba(15,23,42,.85);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+  .hero{padding:52px 48px;background:linear-gradient(160deg,rgba(37,99,235,.16),transparent 55%)}
+  .logo{display:flex;align-items:center;gap:13px}
+  .logo-badge{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--acc2),var(--teal));display:flex;align-items:center;justify-content:center;font-size:27px;box-shadow:0 10px 26px rgba(37,99,235,.45)}
+  .logo h1{font-size:29px;letter-spacing:.01em}.logo h1 span{color:var(--acc)}
+  .hero p.lead{color:var(--mut);line-height:1.65;margin:20px 0 28px;font-size:15px}
+  .feat{display:flex;gap:14px;padding:13px 0;border-top:1px solid rgba(38,54,94,.6)}
+  .feat .ic{width:40px;height:40px;flex:none;border-radius:11px;background:#16294f;display:flex;align-items:center;justify-content:center;font-size:19px}
+  .feat b{font-size:14px}.feat p{color:var(--mut);font-size:13px;line-height:1.5;margin-top:2px}
+  .auth-card{padding:44px 40px;background:rgba(11,17,32,.55)}
+  .tabs{display:flex;background:#0d1730;border:1px solid var(--line);border-radius:11px;padding:4px;margin-bottom:8px}
+  .tabs button{flex:1;background:transparent;color:var(--mut);padding:10px;font-size:14px;border-radius:8px}
+  .tabs button.on{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff}
+  .meter{height:8px;background:#0d1730;border-radius:99px;margin-top:9px;overflow:hidden}
+  .meter div{height:100%;width:0;border-radius:99px;transition:.25s}
+  .meter-lbl{font-size:12px;color:var(--mut);margin-top:5px}
+  .demo-box{margin-top:22px;border:1px dashed #3b548a;border-radius:13px;padding:16px;background:rgba(37,99,235,.07)}
+  .demo-box b{font-size:13px}.demo-box p{color:var(--mut);font-size:12.5px;line-height:1.55;margin:5px 0 12px}
+  .otp-demo{font-size:30px;letter-spacing:.45em;font-weight:800;color:var(--teal);text-align:center;padding:8px 0 2px}
+  .credit{text-align:center;color:#5f7196;font-size:12px;margin:16px 0 30px}
+  /* ---------- app shell ---------- */
+  .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .side{background:rgba(13,23,48,.92);border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+  .side .logo{padding:2px 6px 20px}.side .logo-badge{width:42px;height:42px;font-size:21px;border-radius:12px}.side .logo h1{font-size:21px}
+  .nav-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;color:var(--mut);padding:12px 13px;font-size:14px;border-radius:10px}
+  .nav-btn:hover{background:#16294f;color:var(--txt)}
+  .nav-btn.on{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff}
+  .side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:15px;font-size:12.5px;color:var(--mut);line-height:1.7}
+  .side-foot b{color:var(--txt)}
+  .main{padding:30px 36px 50px;max-width:1180px;width:100%}
+  .main h2{font-size:24px}.main .sub{color:var(--mut);font-size:13.5px;margin:5px 0 24px;line-height:1.55}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:20px}
+  .stat .n{font-size:31px;font-weight:800;margin:6px 0 2px}
+  .stat .t{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;font-weight:700}
+  .stat .d{font-size:12.5px;color:var(--mut)}
+  .card h3{font-size:15.5px;margin-bottom:13px}
+  .warn{display:block;padding:11px 13px;border-radius:11px;font-size:13px;line-height:1.5;margin-bottom:9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);color:#fcd34d}
+  .warn.red{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.4);color:#fca5a5}
+  .warn.grn{background:rgba(34,197,94,.09);border-color:rgba(34,197,94,.35);color:#86efac}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.07em;padding:9px 10px;border-bottom:1px solid var(--line)}
+  td{padding:10px;border-bottom:1px solid rgba(38,54,94,.55);vertical-align:middle}
+  .toolbar{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:16px}
+  .toolbar input{flex:1;min-width:210px}.toolbar select{width:175px}
+  .chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;background:#16294f;color:var(--acc);border:1px solid var(--line)}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
+  .pw{letter-spacing:.14em}
+  .icon-btn{background:#16294f;border:1px solid var(--line);color:var(--txt);padding:7px 11px;font-size:12px;border-radius:8px}
+  .icon-btn:hover{border-color:var(--acc)}
+  .modal-bg{position:fixed;inset:0;background:rgba(4,8,18,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px}
+  .modal{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:28px;width:100%;max-width:480px;box-shadow:0 30px 80px rgba(0,0,0,.6);max-height:92vh;overflow:auto}
+  .modal h3{font-size:19px;margin-bottom:4px}
+  .row{display:flex;gap:11px}.row>*{flex:1}
+  .check{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--txt);margin:11px 0;cursor:pointer}
+  .check input{width:17px;height:17px;accent-color:var(--acc2)}
+  input[type=range]{padding:0;accent-color:var(--acc)}
+  .gen-out{display:flex;gap:10px}.gen-out input{font-family:ui-monospace,Consolas,monospace;font-size:15px}
+  .hash-out{background:#0d1730;border:1px solid var(--line);border-radius:11px;padding:14px;margin-top:14px}
+  .hash-out .lbl{font-size:11px;color:var(--acc);font-weight:800;letter-spacing:.08em;margin-bottom:4px}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;background:rgba(56,189,248,.07);border:1px solid var(--line);border-radius:13px;padding:14px 17px;margin-bottom:16px;font-size:13.5px;line-height:1.5}
+  .switch{position:relative;width:52px;height:28px;flex:none}
+  .switch input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;z-index:2;margin:0}
+  .switch .tr{position:absolute;inset:0;background:#26365e;border-radius:99px;transition:.2s}
+  .switch .tr:after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .switch input:checked + .tr{background:var(--grn)}
+  .switch input:checked + .tr:after{left:27px}
+  .lock-wrap{max-width:430px;margin:13vh auto;text-align:center;background:rgba(15,23,42,.9);border:1px solid var(--line);border-radius:20px;padding:42px 38px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+  .lock-ic{font-size:52px;margin-bottom:12px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14532d;color:#dcfce7;border:1px solid var(--grn);padding:12px 22px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:99;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  @media(max-width:900px){.auth-wrap{grid-template-columns:1fr;margin:16px}.hero{padding:34px 28px}.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.grid4{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.main{padding:22px 18px}}
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH ================= -->
+<div id="authView">
+  <div class="auth-wrap">
+    <div class="hero">
+      <div class="logo"><div class="logo-badge">🔐</div><h1>Secure<span>Vault</span></h1></div>
+      <p class="lead">An encrypted password &amp; notes manager. Every entry is locked with <b>AES-256-GCM</b> using a key derived from your master password — the browser storage only ever holds ciphertext, never your real passwords.</p>
+      <div class="feat"><div class="ic">🧂</div><div><b>Salted password hashing</b><p>Master password stored only as a PBKDF2-SHA256 hash (100,000 iterations, random salt).</p></div></div>
+      <div class="feat"><div class="ic">📱</div><div><b>Two-factor authentication</b><p>A 6-digit OTP step after your password, with expiry and limited tries.</p></div></div>
+      <div class="feat"><div class="ic">⏱️</div><div><b>Session management</b><p>Random session token, 10-minute inactivity auto-logout and a one-click vault lock.</p></div></div>
+      <div class="feat"><div class="ic">🛡️</div><div><b>Brute-force protection &amp; audit log</b><p>Account locks after 5 failed logins. Every login, failure and entry view is recorded.</p></div></div>
+    </div>
+    <div class="auth-card">
+      <div id="authForms">
+        <div class="tabs">
+          <button id="tabLogin" class="on" onclick="showTab('login')">Login</button>
+          <button id="tabReg" onclick="showTab('reg')">Register</button>
+        </div>
+        <div id="loginForm">
+          <label>Username</label><input id="liUser" autocomplete="username" placeholder="e.g. usman">
+          <label>Master password</label><input id="liPass" type="password" autocomplete="current-password" placeholder="Your master password">
+          <div style="height:16px"></div>
+          <button class="btn" id="loginBtn" style="width:100%" onclick="doLogin()">🔓 Unlock Vault</button>
+          <div class="err" id="liErr"></div>
+          <div class="demo-box">
+            <b>🎓 Demo account (for sir)</b>
+            <p>Username <b>usman</b> · Password <b>usman123</b> — pre-loaded with sample encrypted entries so the vault, warnings and audit log can be demonstrated immediately.</p>
+            <button class="btn-ghost" id="demoBtn" onclick="fillDemo()">Fill demo login</button>
+          </div>
+        </div>
+        <div id="regForm" class="hidden">
+          <label>Choose a username</label><input id="regUser" autocomplete="username" placeholder="e.g. ali">
+          <label>Create master password</label><input id="regPass" type="password" autocomplete="new-password" placeholder="Strong master password" oninput="meter('regPass','regMeter','regMeterLbl')">
+          <div class="meter"><div id="regMeter"></div></div><div class="meter-lbl" id="regMeterLbl">Password strength</div>
+          <label>Confirm master password</label><input id="regPass2" type="password" autocomplete="new-password" placeholder="Repeat master password">
+          <div style="height:16px"></div>
+          <button class="btn" id="regBtn" style="width:100%" onclick="doRegister()">Create My Vault</button>
+          <div class="err" id="regErr"></div>
+          <p style="color:var(--mut);font-size:12.5px;line-height:1.6;margin-top:12px">⚠️ Your master password encrypts everything. If you forget it, the vault <b>cannot</b> be recovered — that is exactly how real password managers work.</p>
+        </div>
+      </div>
+      <div id="otpForm" class="hidden">
+        <h3 style="font-size:20px">📱 Two-Factor Verification</h3>
+        <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:8px">Password accepted. Enter the 6-digit one-time code to finish logging in.</p>
+        <div class="demo-box" style="margin-top:16px">
+          <b>🎓 Demo OTP box</b>
+          <p style="margin-bottom:2px">In a real system this code is sent by SMS/email. This lab demo has no server, so the code is shown here:</p>
+          <div class="otp-demo" id="otpDemo">------</div>
+          <p style="text-align:center;margin:2px 0 0">Expires in <b id="otpTimer">60</b>s · <span id="otpTries">3 tries left</span></p>
+        </div>
+        <label>One-time code</label><input id="otpInput" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="text-align:center;font-size:20px;letter-spacing:.4em">
+        <div style="height:16px"></div>
+        <button class="btn" id="otpBtn" style="width:100%" onclick="doOtp()">Verify &amp; Open Vault</button>
+        <div class="err" id="otpErr"></div>
+        <button class="btn-ghost" style="width:100%" onclick="cancelOtp()">← Back to login</button>
+      </div>
+    </div>
+  </div>
+  <div class="credit">Information Security Lab · Usman Akbar · 24MDBCS675 · UET Mardan</div>
+</div>
+
+<!-- ================= LOCK ================= -->
+<div id="lockView" class="hidden">
+  <div class="lock-wrap">
+    <div class="lock-ic">🔒</div>
+    <h2 style="font-size:23px">Vault Locked</h2>
+    <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin:10px 0 6px">Your entries stay encrypted in memory. Enter your master password to unlock.</p>
+    <label style="text-align:left">Master password</label>
+    <input id="unlockPass" type="password" placeholder="Master password">
+    <div style="height:15px"></div>
+    <button class="btn" id="unlockBtn" style="width:100%" onclick="doUnlock()">🔓 Unlock</button>
+    <div class="err" id="unlockErr"></div>
+    <button class="btn-ghost" style="width:100%;margin-top:8px" onclick="doLogout()">Log out completely</button>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appView" class="hidden">
+  <div class="shell">
+    <aside class="side">
+      <div class="logo"><div class="logo-badge">🔐</div><h1>Secure<span style="color:var(--acc)">Vault</span></h1></div>
+      <button class="nav-btn on" data-view="dash" onclick="showView('dash')">📊 Dashboard</button>
+      <button class="nav-btn" data-view="vault" onclick="showView('vault')">🗄️ My Vault</button>
+      <button class="nav-btn" data-view="gen" onclick="showView('gen')">🎲 Password Generator</button>
+      <button class="nav-btn" data-view="hash" onclick="showView('hash')">🧮 Hash Tools</button>
+      <button class="nav-btn" data-view="sec" onclick="showView('sec')">🛡️ Security &amp; Audit</button>
+      <div class="side-foot">
+        Logged in as <b id="sideUser">—</b><br>
+        Session <span class="mono" id="sideToken">—</span><br>
+        Auto-logout in <b id="sideTimer">10:00</b><br><br>
+        <button class="btn-ghost" id="lockBtn" style="width:100%;margin-bottom:8px" onclick="lockVault()">🔒 Lock Vault</button>
+        <button class="btn-red" style="width:100%;padding:10px" onclick="doLogout()">Log Out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <!-- DASHBOARD -->
+      <section id="view-dash">
+        <h2>📊 Security Dashboard</h2>
+        <p class="sub">Your vault at a glance. All entries below are decrypted only in this browser tab, only while you are logged in.</p>
+        <div class="grid4">
+          <div class="card stat"><div class="t">Vault Entries</div><div class="n" id="stEntries">0</div><div class="d">AES-256-GCM encrypted</div></div>
+          <div class="card stat"><div class="t">Weak Passwords</div><div class="n" id="stWeak" style="color:var(--amb)">0</div><div class="d">Should be changed</div></div>
+          <div class="card stat"><div class="t">Reused Passwords</div><div class="n" id="stReused" style="color:var(--red)">0</div><div class="d">Same password, many sites</div></div>
+          <div class="card stat"><div class="t">Last Login</div><div class="n" id="stLast" style="font-size:19px;padding-top:8px">—</div><div class="d" id="stCreated">Account —</div></div>
+        </div>
+        <div class="grid2">
+          <div class="card"><h3>⚠️ Security Warnings</h3><div id="warnList"></div></div>
+          <div class="card"><h3>🕘 Recent Activity</h3><div id="recentList"></div></div>
+        </div>
+      </section>
+      <!-- VAULT -->
+      <section id="view-vault" class="hidden">
+        <h2>🗄️ My Vault</h2>
+        <p class="sub">Passwords and secure notes. Storage holds only IV + ciphertext — switch on the proof view to show sir exactly what is saved.</p>
+        <div class="toggle-row">
+          <div><b>🔍 View Encrypted Storage</b><br><span style="color:var(--mut)">Show the raw IV + ciphertext saved in browser storage instead of decrypted entries.</span></div>
+          <label class="switch"><input type="checkbox" id="encToggle" onchange="renderVault()"><span class="tr"></span></label>
+        </div>
+        <div class="toolbar">
+          <input id="searchInput" placeholder="🔎 Search website, username or notes…" oninput="renderVault()">
+          <select id="catFilter" onchange="renderVault()">
+            <option value="">All categories</option><option>Social</option><option>Email</option><option>Banking</option><option>University</option><option>Shopping</option><option>Notes</option><option>Other</option>
+          </select>
+          <button class="btn" id="addEntryBtn" onclick="openEntry()">➕ Add Entry</button>
+        </div>
+        <div class="card" style="padding:8px 14px"><div id="vaultTable"></div></div>
+      </section>
+      <!-- GENERATOR -->
+      <section id="view-gen" class="hidden">
+        <h2>🎲 Password Generator &amp; Checker</h2>
+        <p class="sub">Generated with the browser's cryptographically secure random generator (<span class="mono">crypto.getRandomValues</span>) — never <span class="mono">Math.random</span>.</p>
+        <div class="grid2">
+          <div class="card">
+            <h3>Generate a strong password</h3>
+            <div class="gen-out"><input id="genOut" readonly placeholder="Press Generate"><button class="btn-ghost" onclick="copyText(document.getElementById('genOut').value)">📋 Copy</button></div>
+            <div class="meter"><div id="genMeter"></div></div><div class="meter-lbl" id="genMeterLbl">Strength</div>
+            <label>Length: <b id="genLenLbl">16</b> characters</label>
+            <input type="range" id="genLen" min="8" max="40" value="16" oninput="document.getElementById('genLenLbl').textContent=this.value">
+            <label class="check"><input type="checkbox" id="genUpper" checked> Uppercase letters (A–Z)</label>
+            <label class="check"><input type="checkbox" id="genLower" checked> Lowercase letters (a–z)</label>
+            <label class="check"><input type="checkbox" id="genNum" checked> Numbers (0–9)</label>
+            <label class="check"><input type="checkbox" id="genSym" checked> Symbols (!@#$%…)</label>
+            <div style="height:10px"></div>
+            <button class="btn" id="genBtn" style="width:100%" onclick="generatePw()">🎲 Generate Password</button>
+          </div>
+          <div class="card">
+            <h3>Check a password's strength</h3>
+            <label>Password to test</label>
+            <input id="chkInput" type="text" placeholder="Type any password…" oninput="meter('chkInput','chkMeter','chkMeterLbl')">
+            <div class="meter"><div id="chkMeter"></div></div><div class="meter-lbl" id="chkMeterLbl">Strength</div>
+            <div id="chkTips" style="margin-top:16px"></div>
+          </div>
+        </div>
+      </section>
+      <!-- HASH -->
+      <section id="view-hash" class="hidden">
+        <h2>🧮 Hash Tools</h2>
+        <p class="sub">One-way hashing with the Web Crypto API. Hashing is <b>not</b> encryption — a hash cannot be reversed, which is why passwords are stored as hashes. MD5 is deliberately not offered: Web Crypto does not provide it because MD5 is broken.</p>
+        <div class="grid2">
+          <div class="card">
+            <h3>Hash any text</h3>
+            <label>Text</label><textarea id="hashInput" rows="3" placeholder="Type text to hash…">usman123</textarea>
+            <div style="height:13px"></div>
+            <button class="btn" id="hashBtn" style="width:100%" onclick="doHash()">🧮 Compute Hashes</button>
+            <div id="hashOut"></div>
+          </div>
+          <div class="card">
+            <h3>Compare two hashes / verify integrity</h3>
+            <label>Hash A (expected)</label><input id="cmpA" class="mono" placeholder="Paste expected SHA-256…">
+            <label>Hash B (actual)</label><input id="cmpB" class="mono" placeholder="Paste actual SHA-256…">
+            <div style="height:13px"></div>
+            <button class="btn-ghost" id="cmpBtn" style="width:100%" onclick="doCompare()">Compare</button>
+            <div id="cmpOut"></div>
+            <p style="color:var(--mut);font-size:12.5px;line-height:1.65;margin-top:16px">💡 Try it: hash <b>usman123</b>, copy the SHA-256 into both boxes → match. Change one letter in the text and hash again → completely different hash. This is the <b>avalanche effect</b> and how file-integrity checks work.</p>
+          </div>
+        </div>
+      </section>
+      <!-- SECURITY -->
+      <section id="view-sec" class="hidden">
+        <h2>🛡️ Security &amp; Audit Log</h2>
+        <p class="sub">Every security event on this account — logins, failed attempts, lockouts, OTP results and entry views. Passwords themselves are never written to the log.</p>
+        <div class="grid2" style="margin-bottom:16px">
+          <div class="card"><h3>🔐 How your vault is protected</h3>
+            <table>
+              <tr><td>Entry encryption</td><td><span class="chip">AES-256-GCM</span></td></tr>
+              <tr><td>Key derivation</td><td><span class="chip">PBKDF2-SHA256 · 100k</span></td></tr>
+              <tr><td>Password storage</td><td><span class="chip">Salted hash only</span></td></tr>
+              <tr><td>Second factor</td><td><span class="chip">6-digit OTP</span></td></tr>
+              <tr><td>Session</td><td><span class="chip">Random token · 10 min idle</span></td></tr>
+              <tr><td>Brute-force lockout</td><td><span class="chip">5 fails → 1 min lock</span></td></tr>
+            </table>
+          </div>
+          <div class="card"><h3>👤 Account</h3>
+            <table>
+              <tr><td>Username</td><td><b id="secUser">—</b></td></tr>
+              <tr><td>Account created</td><td id="secCreated">—</td></tr>
+              <tr><td>Last login</td><td id="secLast">—</td></tr>
+              <tr><td>Session token</td><td class="mono" id="secToken">—</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="padding:8px 14px"><div id="auditTable"></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ================= ENTRY MODAL ================= -->
+<div id="entryModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 id="entryTitle">➕ Add Vault Entry</h3>
+    <p style="color:var(--mut);font-size:13px;line-height:1.55">Saved only as AES-256-GCM ciphertext. Plaintext never touches storage.</p>
+    <label>Website / app name *</label><input id="eName" placeholder="e.g. Gmail">
+    <div class="row">
+      <div><label>Username / email</label><input id="eUser" placeholder="e.g. usmanakbr9@gmail.com"></div>
+      <div><label>Category</label><select id="eCat"><option>Social</option><option>Email</option><option>Banking</option><option>University</option><option>Shopping</option><option>Notes</option><option>Other</option></select></div>
+    </div>
+    <label>Password</label>
+    <div class="gen-out"><input id="ePass" type="text" placeholder="Entry password" oninput="meter('ePass','eMeter','eMeterLbl')"><button class="btn-ghost" type="button" onclick="fillGenerated()">🎲 Strong</button></div>
+    <div class="meter"><div id="eMeter"></div></div><div class="meter-lbl" id="eMeterLbl">Strength</div>
+    <label>Secure notes</label><textarea id="eNotes" rows="3" placeholder="Any secret note…"></textarea>
+    <div class="err" id="eErr"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn-ghost" onclick="closeEntry()">Cancel</button>
+      <button class="btn" id="saveEntryBtn" onclick="saveEntry()">🔐 Encrypt &amp; Save</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script>
+'use strict';
+/* ================= crypto helpers (Web Crypto API) ================= */
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const ITER = 100000;
+
+async function pbkdf2Bits(password, salt, bits){
+  const km = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits','deriveKey']);
+  return crypto.subtle.deriveBits({name:'PBKDF2', salt, iterations:ITER, hash:'SHA-256'}, km, bits);
+}
+async function hashPassword(password, salt){ return b64(await pbkdf2Bits(password, salt, 256)); }
+async function deriveVaultKey(password, salt){
+  const km = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:ITER, hash:'SHA-256'}, km,
+    {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptJSON(key, obj){
+  const iv = rand(12);
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, enc.encode(JSON.stringify(obj)));
+  return {iv:b64(iv), ct:b64(ct)};
+}
+async function decryptJSON(key, rec){
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(rec.iv)}, key, unb64(rec.ct));
+  return JSON.parse(dec.decode(pt));
+}
+async function digestHex(algo, text){ return hex(await crypto.subtle.digest(algo, enc.encode(text))); }
+
+/* ================= storage ================= */
+const load = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const users = () => load('sv_users', {});
+const vaultKey = u => 'sv_vault_' + u, auditKey = u => 'sv_audit_' + u, lockKey = u => 'sv_lock_' + u;
+
+function audit(user, event, detail){
+  const log = load(auditKey(user), []);
+  log.unshift({t:new Date().toISOString(), event, detail:detail||''});
+  save(auditKey(user), log.slice(0,200));
+}
+
+/* ================= state ================= */
+let S = null;            // {user, key, token, entries:[{id,cat,iv,ct,plain,created}]}
+let pending = null;      // {user, key, otp, expires, tries, timer}
+let idleLeft = 600, idleTimer = null, editingId = null;
+const shown = new Set();
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2600); }
+async function copyText(t){ if(!t) return; try{ await navigator.clipboard.writeText(t); toast('📋 Copied to clipboard'); }catch(e){ toast('Copy blocked by browser'); } }
+
+/* ================= password strength ================= */
+function strength(pw){
+  if(!pw) return {score:0,label:'—',bits:0};
+  let pool=0;
+  if(/[a-z]/.test(pw)) pool+=26; if(/[A-Z]/.test(pw)) pool+=26;
+  if(/[0-9]/.test(pw)) pool+=10; if(/[^A-Za-z0-9]/.test(pw)) pool+=33;
+  const bits = Math.round(pw.length * Math.log2(pool||1));
+  const common = ['password','123456','qwerty','usman','admin','letmein','pakistan','iloveyou','facebook','instagram','google','welcome','abc123'];
+  let score = bits<35?1 : bits<55?2 : bits<75?3 : bits<100?4 : 5;
+  if(common.some(c=>pw.toLowerCase().includes(c))) score=Math.min(score,1);
+  if(pw.length<8) score=Math.min(score,1);
+  return {score, bits, label:['—','Very weak','Weak','Fair','Strong','Excellent'][score]};
+}
+function meter(inputId, barId, lblId){
+  const pw = $(inputId).value, s = strength(pw), bar = $(barId);
+  const colors=['#26365e','#ef4444','#f59e0b','#eab308','#22c55e','#2dd4bf'];
+  bar.style.width = (s.score*20)+'%'; bar.style.background = colors[s.score];
+  $(lblId).textContent = pw ? `Strength: ${s.label} · ≈${s.bits} bits of entropy` : 'Password strength';
+  if(inputId==='chkInput') renderTips(pw, s);
+}
+function renderTips(pw, s){
+  const tips=[];
+  if(pw.length<12) tips.push('Make it at least 12 characters — length beats complexity.');
+  if(!/[A-Z]/.test(pw)||!/[a-z]/.test(pw)) tips.push('Mix UPPERCASE and lowercase letters.');
+  if(!/[0-9]/.test(pw)) tips.push('Add numbers.');
+  if(!/[^A-Za-z0-9]/.test(pw)) tips.push('Add symbols like ! @ # $.');
+  if(/password|123456|qwerty|usman|admin/i.test(pw)) tips.push('Avoid common words and your own name — attackers try these first.');
+  $('chkTips').innerHTML = !pw ? '' : (tips.length
+    ? tips.map(t=>`<div class="warn">💡 ${esc(t)}</div>`).join('')
+    : `<div class="warn grn">✅ This is a strong password. Still use a different one for every website.</div>`);
+}
+
+/* ================= seed demo account ================= */
+async function seedDemo(){
+  const all = users();
+  if(all['usman']) return;
+  const salt = rand(16), keySalt = rand(16);
+  all['usman'] = {salt:b64(salt), hash:await hashPassword('usman123', salt),
+    keySalt:b64(keySalt), created:new Date().toISOString(), lastLogin:null};
+  save('sv_users', all);
+  const key = await deriveVaultKey('usman123', keySalt);
+  const samples = [
+    {name:'Gmail', user:'usmanakbr9@gmail.com', pass:'Gm@il-Secure#2026', cat:'Email', notes:'University + personal email. Recovery phone ends 5618.'},
+    {name:'Facebook', user:'usman.akbar', pass:'facebook123', cat:'Social', notes:'Weak on purpose — see dashboard warning.'},
+    {name:'Instagram', user:'usman.akbar', pass:'facebook123', cat:'Social', notes:'Same password as Facebook — reused warning demo.'},
+    {name:'UET Mardan Portal', user:'24MDBCS675', pass:'Uet!Mardan#675', cat:'University', notes:'Classroom + portal login.'},
+    {name:'Easypaisa', user:'0329-0905618', pass:'Easy#Paisa$99', cat:'Banking', notes:'Merchant account PIN is different — never store PINs with passwords.'},
+    {name:'Secret Note', user:'—', pass:'', cat:'Notes', notes:'Wi-Fi password at home: Sheriyar@2026. Spare key with Hira.'}
+  ];
+  const recs=[];
+  for(const p of samples){
+    const e = await encryptJSON(key, p);
+    recs.push({id:hex(rand(6)), cat:p.cat, iv:e.iv, ct:e.ct, created:new Date().toISOString()});
+  }
+  save(vaultKey('usman'), recs);
+  audit('usman','Account created','Demo account seeded with sample encrypted entries');
+}
+
+/* ================= auth ================= */
+function showTab(which){
+  $('tabLogin').classList.toggle('on', which==='login');
+  $('tabReg').classList.toggle('on', which==='reg');
+  $('loginForm').classList.toggle('hidden', which!=='login');
+  $('regForm').classList.toggle('hidden', which!=='reg');
+}
+function fillDemo(){ $('liUser').value='usman'; $('liPass').value='usman123'; $('liErr').textContent=''; }
+
+async function doRegister(){
+  const u = $('regUser').value.trim().toLowerCase(), p = $('regPass').value, p2 = $('regPass2').value;
+  const err = $('regErr'); err.textContent='';
+  if(u.length<3) return err.textContent='Username must be at least 3 characters.';
+  if(p.length<8) return err.textContent='Master password must be at least 8 characters.';
+  if(p!==p2) return err.textContent='Passwords do not match.';
+  const all = users();
+  if(all[u]) return err.textContent='That username already exists. Try logging in.';
+  const salt = rand(16), keySalt = rand(16);
+  all[u] = {salt:b64(salt), hash:await hashPassword(p, salt), keySalt:b64(keySalt),
+    created:new Date().toISOString(), lastLogin:null};
+  save('sv_users', all); save(vaultKey(u), []);
+  audit(u,'Account created','Registered with PBKDF2-SHA256 hashed master password');
+  toast('✅ Vault created — now log in');
+  showTab('login'); $('liUser').value=u; $('liPass').value='';
+}
+
+async function doLogin(){
+  const u = $('liUser').value.trim().toLowerCase(), p = $('liPass').value;
+  const err = $('liErr'); err.textContent='';
+  if(!u || !p) return err.textContent='Enter username and master password.';
+  const lock = load(lockKey(u), {fails:0, until:0});
+  if(Date.now() < lock.until){
+    const s = Math.ceil((lock.until-Date.now())/1000);
+    audit(u,'Login blocked','Brute-force lockout active');
+    return err.textContent = `🔒 Account locked after too many failed attempts. Try again in ${s}s.`;
+  }
+  const rec = users()[u];
+  const ok = rec && (await hashPassword(p, unb64(rec.salt))) === rec.hash;
+  if(!ok){
+    lock.fails = (lock.fails||0)+1;
+    if(lock.fails>=5){ lock.until = Date.now()+60000; lock.fails=0;
+      audit(u,'Account locked','5 failed login attempts — locked for 1 minute'); }
+    else audit(u,'Login failed',`Wrong password (attempt ${lock.fails} of 5)`);
+    save(lockKey(u), lock);
+    return err.textContent = '❌ Wrong username or master password.';
+  }
+  save(lockKey(u), {fails:0, until:0});
+  const key = await deriveVaultKey(p, unb64(rec.keySalt));
+  startOtp(u, key);
+}
+
+/* ================= OTP 2FA ================= */
+function startOtp(user, key){
+  const otp = String(Math.floor(100000 + (rand(2)[0]*256+rand(2)[1]) % 900000));
+  pending = {user, key, otp, expires:Date.now()+60000, tries:3};
+  $('authForms').classList.add('hidden'); $('otpForm').classList.remove('hidden');
+  $('otpDemo').textContent = otp; $('otpInput').value=''; $('otpErr').textContent='';
+  $('otpTries').textContent = '3 tries left';
+  clearInterval(pending.timer);
+  pending.timer = setInterval(()=>{
+    const s = Math.max(0, Math.ceil((pending.expires-Date.now())/1000));
+    $('otpTimer').textContent = s;
+    if(s<=0){ clearInterval(pending.timer); $('otpErr').textContent='⌛ Code expired. Go back and log in again.'; audit(user,'OTP expired','Code not entered within 60 seconds'); }
+  },250);
+  $('otpInput').focus();
+}
+function cancelOtp(){
+  if(pending) clearInterval(pending.timer);
+  pending=null;
+  $('otpForm').classList.add('hidden'); $('authForms').classList.remove('hidden');
+}
+async function doOtp(){
+  if(!pending) return;
+  const err = $('otpErr');
+  if(Date.now() > pending.expires) return err.textContent='⌛ Code expired. Go back and log in again.';
+  if($('otpInput').value.trim() !== pending.otp){
+    pending.tries--;
+    audit(pending.user,'OTP failed',`Wrong code (${pending.tries} tries left)`);
+    $('otpTries').textContent = pending.tries + ' tries left';
+    if(pending.tries<=0){ audit(pending.user,'OTP blocked','3 wrong codes — login cancelled'); cancelOtp(); $('liErr').textContent='❌ Too many wrong OTP codes. Log in again.'; return; }
+    return err.textContent='❌ Wrong code. Check the demo box and try again.';
+  }
+  clearInterval(pending.timer);
+  const {user, key} = pending; pending=null;
+  await openSession(user, key);
+}
+
+/* ================= session ================= */
+async function openSession(user, key){
+  const recs = load(vaultKey(user), []);
+  const entries=[];
+  for(const r of recs){
+    let plain=null;
+    try{ plain = await decryptJSON(key, r); }catch(e){ plain={name:'(cannot decrypt)',user:'',pass:'',cat:r.cat,notes:''}; }
+    entries.push({...r, plain});
+  }
+  S = {user, key, token:hex(rand(8)), entries};
+  const all = users(); const prev = all[user].lastLogin;
+  all[user].lastLogin = new Date().toISOString(); save('sv_users', all);
+  audit(user,'Login success','Password + OTP verified, vault decrypted in browser');
+  $('authView').classList.add('hidden'); $('lockView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  $('sideUser').textContent = user;
+  $('sideToken').textContent = S.token.slice(0,8)+'…';
+  $('secUser').textContent = user;
+  $('secCreated').textContent = fmtDate(all[user].created);
+  $('secLast').textContent = prev ? fmtDate(prev) : 'First login';
+  $('secToken').textContent = S.token;
+  $('stLast').textContent = prev ? fmtDate(prev) : 'First login';
+  $('stCreated').textContent = 'Account since ' + fmtDate(all[user].created);
+  resetIdle(); showView('dash'); renderAll();
+  toast('🔓 Vault unlocked — welcome, ' + user);
+}
+function fmtDate(iso){ if(!iso) return '—'; const d=new Date(iso);
+  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' ' +
+         d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+function resetIdle(){ idleLeft = 600; }
+['click','keydown','mousemove','touchstart'].forEach(ev =>
+  document.addEventListener(ev, ()=>{ if(S) resetIdle(); }, {passive:true}));
+setInterval(()=>{
+  if(!S || $('appView').classList.contains('hidden')) return;
+  idleLeft--;
+  const m = String(Math.floor(idleLeft/60)).padStart(2,'0'), s = String(idleLeft%60).padStart(2,'0');
+  $('sideTimer').textContent = m+':'+s;
+  if(idleLeft<=0){ audit(S.user,'Auto-logout','10 minutes of inactivity'); doLogout('⏱️ Logged out after 10 minutes of inactivity'); }
+},1000);
+
+function lockVault(){
+  if(!S) return;
+  audit(S.user,'Vault locked','Locked manually by user');
+  $('appView').classList.add('hidden'); $('lockView').classList.remove('hidden');
+  $('unlockPass').value=''; $('unlockErr').textContent=''; $('unlockPass').focus();
+}
+async function doUnlock(){
+  const p = $('unlockPass').value, err = $('unlockErr');
+  const rec = users()[S.user];
+  if((await hashPassword(p, unb64(rec.salt))) !== rec.hash){
+    audit(S.user,'Unlock failed','Wrong master password at lock screen');
+    return err.textContent='❌ Wrong master password.';
+  }
+  S.key = await deriveVaultKey(p, unb64(rec.keySalt));
+  audit(S.user,'Vault unlocked','Master password verified at lock screen');
+  $('lockView').classList.add('hidden'); $('appView').classList.remove('hidden');
+  resetIdle(); renderAll(); toast('🔓 Vault unlocked');
+}
+function doLogout(msg){
+  if(S) audit(S.user,'Logout','Session ended');
+  S=null; shown.clear();
+  $('appView').classList.add('hidden'); $('lockView').classList.add('hidden');
+  $('authView').classList.remove('hidden');
+  $('otpForm').classList.add('hidden'); $('authForms').classList.remove('hidden');
+  $('liPass').value='';
+  if(msg) toast(msg);
+}
+</script>
+<script>
+'use strict';
+/* ================= views ================= */
+function showView(v){
+  ['dash','vault','gen','hash','sec'].forEach(x=>{
+    $('view-'+x).classList.toggle('hidden', x!==v);
+    document.querySelector(`[data-view="${x}"]`).classList.toggle('on', x===v);
+  });
+  if(v==='dash') renderDash();
+  if(v==='vault') renderVault();
+  if(v==='sec') renderAudit();
+}
+function renderAll(){ renderDash(); renderVault(); renderAudit(); }
+
+/* ================= dashboard ================= */
+function warnings(){
+  const list=[], byPw={};
+  S.entries.forEach(e=>{ if(e.plain.pass) (byPw[e.plain.pass] ||= []).push(e.plain.name); });
+  let weak=0, reused=0;
+  S.entries.forEach(e=>{
+    if(e.plain.pass && strength(e.plain.pass).score<=2){ weak++;
+      list.push({cls:'', txt:`⚠️ <b>${esc(e.plain.name)}</b> uses a weak password (${strength(e.plain.pass).label.toLowerCase()}). Change it with the generator.`}); }
+  });
+  Object.values(byPw).filter(names=>names.length>1).forEach(names=>{
+    reused += names.length;
+    list.push({cls:'red', txt:`🔁 Same password reused on <b>${names.map(esc).join(', ')}</b>. If one site leaks, all of them fall.`});
+  });
+  return {list, weak, reused};
+}
+function renderDash(){
+  if(!S) return;
+  const w = warnings();
+  $('stEntries').textContent = S.entries.length;
+  $('stWeak').textContent = w.weak;
+  $('stReused').textContent = w.reused;
+  $('warnList').innerHTML = w.list.length
+    ? w.list.map(x=>`<div class="warn ${x.cls}">${x.txt}</div>`).join('')
+    : `<div class="warn grn">✅ No weak or reused passwords. Your vault looks healthy.</div>`;
+  const log = load(auditKey(S.user), []).slice(0,6);
+  $('recentList').innerHTML = log.length
+    ? '<table>' + log.map(l=>`<tr><td><b>${esc(l.event)}</b><br><span style="color:var(--mut);font-size:12px">${esc(l.detail)}</span></td><td style="text-align:right;color:var(--mut);white-space:nowrap">${fmtDate(l.t)}</td></tr>`).join('') + '</table>'
+    : '<p style="color:var(--mut);font-size:13px">No activity yet.</p>';
+}
+
+/* ================= vault ================= */
+function persistVault(){
+  save(vaultKey(S.user), S.entries.map(({id,cat,iv,ct,created})=>({id,cat,iv,ct,created})));
+}
+function renderVault(){
+  if(!S) return;
+  const q = $('searchInput').value.trim().toLowerCase(), cat = $('catFilter').value;
+  const encMode = $('encToggle').checked;
+  const rows = S.entries.filter(e =>
+    (!cat || e.cat===cat) &&
+    (!q || [e.plain.name,e.plain.user,e.plain.notes].join(' ').toLowerCase().includes(q)));
+  if(!rows.length){
+    $('vaultTable').innerHTML = '<p style="color:var(--mut);font-size:13.5px;padding:18px 8px">No entries match. Press <b>➕ Add Entry</b> to save your first password.</p>';
+    return;
+  }
+  if(encMode){
+    $('vaultTable').innerHTML =
+      `<p style="font-size:13px;color:var(--teal);padding:14px 8px 4px">🔒 This is exactly what browser storage holds — category, IV and AES-256-GCM ciphertext. No names, no usernames, no passwords in plain text.</p>
+       <table><tr><th>Category</th><th>IV (random, per entry)</th><th>Ciphertext (AES-256-GCM)</th><th>Saved</th></tr>` +
+      rows.map(e=>`<tr><td><span class="chip">${esc(e.cat)}</span></td>
+        <td class="mono">${esc(e.iv)}</td>
+        <td class="mono">${esc(e.ct.slice(0,72))}…</td>
+        <td style="white-space:nowrap;color:var(--mut)">${fmtDate(e.created)}</td></tr>`).join('') + '</table>';
+    return;
+  }
+  $('vaultTable').innerHTML =
+    '<table><tr><th>Website / App</th><th>Username</th><th>Password</th><th>Category</th><th>Strength</th><th style="text-align:right">Actions</th></tr>' +
+    rows.map(e=>{
+      const s = e.plain.pass ? strength(e.plain.pass) : null;
+      const isShown = shown.has(e.id);
+      return `<tr>
+        <td><b>${esc(e.plain.name)}</b>${e.plain.notes?`<br><span style="color:var(--mut);font-size:12px">${esc(e.plain.notes)}</span>`:''}</td>
+        <td>${esc(e.plain.user||'—')}</td>
+        <td class="mono pw">${e.plain.pass ? (isShown ? esc(e.plain.pass) : '••••••••••') : '—'}</td>
+        <td><span class="chip">${esc(e.cat)}</span></td>
+        <td>${s ? `<span style="color:${['','#ef4444','#f59e0b','#eab308','#22c55e','#2dd4bf'][s.score]};font-weight:700;font-size:12.5px">${s.label}</span>` : '—'}</td>
+        <td style="text-align:right;white-space:nowrap">
+          ${e.plain.pass?`<button class="icon-btn" onclick="toggleShow('${e.id}')">${isShown?'🙈 Hide':'👁️ Show'}</button>
+          <button class="icon-btn" onclick="copyEntryPw('${e.id}')">📋</button>`:''}
+          <button class="icon-btn" onclick="openEntry('${e.id}')">✏️</button>
+          <button class="btn-red" onclick="deleteEntry('${e.id}')">🗑️</button>
+        </td></tr>`;
+    }).join('') + '</table>';
+}
+function toggleShow(id){
+  const e = S.entries.find(x=>x.id===id);
+  if(shown.has(id)) shown.delete(id);
+  else { shown.add(id); audit(S.user,'Entry viewed',`Password shown for ${e.plain.name}`); }
+  renderVault();
+}
+function copyEntryPw(id){
+  const e = S.entries.find(x=>x.id===id);
+  audit(S.user,'Entry copied',`Password copied for ${e.plain.name}`);
+  copyText(e.plain.pass);
+}
+function openEntry(id){
+  editingId = id || null;
+  const e = id ? S.entries.find(x=>x.id===id) : null;
+  $('entryTitle').textContent = e ? '✏️ Edit Vault Entry' : '➕ Add Vault Entry';
+  $('eName').value = e?e.plain.name:''; $('eUser').value = e?e.plain.user:'';
+  $('ePass').value = e?e.plain.pass:''; $('eNotes').value = e?e.plain.notes:'';
+  $('eCat').value = e?e.cat:'Other'; $('eErr').textContent='';
+  meter('ePass','eMeter','eMeterLbl');
+  $('entryModal').classList.remove('hidden'); $('eName').focus();
+}
+function closeEntry(){ $('entryModal').classList.add('hidden'); editingId=null; }
+function fillGenerated(){
+  $('ePass').value = makePassword(16,true,true,true,true);
+  meter('ePass','eMeter','eMeterLbl');
+}
+async function saveEntry(){
+  const plain = {name:$('eName').value.trim(), user:$('eUser').value.trim(),
+    pass:$('ePass').value, notes:$('eNotes').value.trim(), cat:$('eCat').value};
+  if(!plain.name) return $('eErr').textContent='Website / app name is required.';
+  const sealed = await encryptJSON(S.key, plain);
+  if(editingId){
+    const e = S.entries.find(x=>x.id===editingId);
+    Object.assign(e, {cat:plain.cat, iv:sealed.iv, ct:sealed.ct, plain});
+    audit(S.user,'Entry updated',`${plain.name} re-encrypted with a fresh IV`);
+    toast('🔐 Entry updated & re-encrypted');
+  }else{
+    S.entries.unshift({id:hex(rand(6)), cat:plain.cat, iv:sealed.iv, ct:sealed.ct,
+      created:new Date().toISOString(), plain});
+    audit(S.user,'Entry added',`${plain.name} saved as AES-256-GCM ciphertext`);
+    toast('🔐 Entry encrypted & saved');
+  }
+  persistVault(); closeEntry(); renderAll();
+}
+function deleteEntry(id){
+  const e = S.entries.find(x=>x.id===id);
+  if(!confirm(`Delete the entry for ${e.plain.name}? This cannot be undone.`)) return;
+  S.entries = S.entries.filter(x=>x.id!==id); shown.delete(id);
+  persistVault();
+  audit(S.user,'Entry deleted',`${e.plain.name} removed from vault`);
+  renderAll(); toast('🗑️ Entry deleted');
+}
+
+/* ================= generator ================= */
+function makePassword(len, upper, lower, num, sym){
+  let pool='';
+  if(upper) pool+='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  if(lower) pool+='abcdefghijkmnpqrstuvwxyz';
+  if(num) pool+='23456789';
+  if(sym) pool+='!@#$%^&*()-_=+[]{}<>?';
+  if(!pool) pool='abcdefghijkmnpqrstuvwxyz';
+  const bytes = rand(len*2), out=[];
+  for(let i=0;i<len;i++) out.push(pool[bytes[i] % pool.length]);
+  return out.join('');
+}
+function generatePw(){
+  const pw = makePassword(+$('genLen').value, $('genUpper').checked, $('genLower').checked,
+    $('genNum').checked, $('genSym').checked);
+  $('genOut').value = pw;
+  meter('genOut','genMeter','genMeterLbl');
+}
+
+/* ================= hash tools ================= */
+async function doHash(){
+  const text = $('hashInput').value;
+  const algos = ['SHA-256','SHA-512','SHA-384','SHA-1'];
+  let html='';
+  for(const a of algos){
+    const h = await digestHex(a, text);
+    html += `<div class="hash-out"><div class="lbl">${a}${a==='SHA-1'?' (legacy — shown for comparison)':''} · ${h.length*4} bits</div>
+      <div class="mono">${h}</div>
+      <button class="icon-btn" style="margin-top:9px" onclick="copyText('${h}')">📋 Copy ${a}</button></div>`;
+  }
+  $('hashOut').innerHTML = html;
+}
+function doCompare(){
+  const a = $('cmpA').value.trim().toLowerCase(), b = $('cmpB').value.trim().toLowerCase();
+  $('cmpOut').innerHTML = (!a || !b)
+    ? '<div class="warn" style="margin-top:14px">Paste both hashes first.</div>'
+    : a===b
+      ? '<div class="warn grn" style="margin-top:14px">✅ MATCH — both hashes are identical. The data is unchanged (integrity verified).</div>'
+      : '<div class="warn red" style="margin-top:14px">❌ DO NOT MATCH — the data was changed or corrupted. Even one changed letter gives a completely different hash.</div>';
+}
+
+/* ================= audit ================= */
+function renderAudit(){
+  if(!S) return;
+  const log = load(auditKey(S.user), []);
+  $('auditTable').innerHTML = log.length
+    ? '<table><tr><th>Time</th><th>Event</th><th>Detail</th></tr>' +
+      log.map(l=>{
+        const bad = /fail|lock|block|expired/i.test(l.event);
+        return `<tr><td style="white-space:nowrap;color:var(--mut)">${fmtDate(l.t)}</td>
+          <td><span style="font-weight:700;color:${bad?'#fca5a5':'#86efac'}">${bad?'⚠️':'✅'} ${esc(l.event)}</span></td>
+          <td style="color:var(--mut)">${esc(l.detail)}</td></tr>`;
+      }).join('') + '</table>'
+    : '<p style="color:var(--mut);font-size:13.5px;padding:18px 8px">No audit events yet.</p>';
+}
+
+/* ================= init ================= */
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    if(!$('otpForm').classList.contains('hidden')) doOtp();
+    else if(!$('lockView').classList.contains('hidden')) doUnlock();
+    else if(!$('authView').classList.contains('hidden') && !$('loginForm').classList.contains('hidden')) doLogin();
+  }
+  if(e.key==='Escape') closeEntry();
+});
+seedDemo();
+</script>
+</body>
+</html>
