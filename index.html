@@ -359,8 +359,26 @@ async function digestHex(algo, text){ return hex(await crypto.subtle.digest(algo
 /* ================= storage ================= */
 const load = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-const users = () => load('sv_users', {});
-const vaultKey = u => 'sv_vault_' + u, auditKey = u => 'sv_audit_' + u, lockKey = u => 'sv_lock_' + u;
+/* Namespaced keys: this app shares the ghostvectorr.github.io origin with the
+   Secure Voting project, which stores an ARRAY under 'sv_users'. Writing the
+   demo user onto that array lost it (JSON.stringify drops named array props),
+   so demo login always failed. Migrate any old plain-object data once. */
+(function migrateStorage(){
+  try{
+    if(!localStorage.getItem('svault_users')){
+      const old = load('sv_users', null);
+      if(old && !Array.isArray(old) && typeof old === 'object') save('svault_users', old);
+    }
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      const m = k && k.match(/^sv_(vault|audit|lock)_(.+)$/);
+      if(m && !localStorage.getItem('svault_' + m[1] + '_' + m[2]))
+        localStorage.setItem('svault_' + m[1] + '_' + m[2], localStorage.getItem(k));
+    }
+  }catch(e){}
+})();
+const users = () => { const u = load('svault_users', {}); return (u && !Array.isArray(u)) ? u : {}; };
+const vaultKey = u => 'svault_vault_' + u, auditKey = u => 'svault_audit_' + u, lockKey = u => 'svault_lock_' + u;
 
 function audit(user, event, detail){
   const log = load(auditKey(user), []);
@@ -417,7 +435,7 @@ async function seedDemo(){
   const salt = rand(16), keySalt = rand(16);
   all['usman'] = {salt:b64(salt), hash:await hashPassword('usman123', salt),
     keySalt:b64(keySalt), created:new Date().toISOString(), lastLogin:null};
-  save('sv_users', all);
+  save('svault_users', all);
   const key = await deriveVaultKey('usman123', keySalt);
   const samples = [
     {name:'Gmail', user:'usmanakbr9@gmail.com', pass:'Gm@il-Secure#2026', cat:'Email', notes:'University + personal email. Recovery phone ends 5618.'},
@@ -456,13 +474,14 @@ async function doRegister(){
   const salt = rand(16), keySalt = rand(16);
   all[u] = {salt:b64(salt), hash:await hashPassword(p, salt), keySalt:b64(keySalt),
     created:new Date().toISOString(), lastLogin:null};
-  save('sv_users', all); save(vaultKey(u), []);
+  save('svault_users', all); save(vaultKey(u), []);
   audit(u,'Account created','Registered with PBKDF2-SHA256 hashed master password');
   toast('✅ Vault created — now log in');
   showTab('login'); $('liUser').value=u; $('liPass').value='';
 }
 
 async function doLogin(){
+  await seedPromise; // demo account must exist before verifying (fresh browser)
   const u = $('liUser').value.trim().toLowerCase(), p = $('liPass').value;
   const err = $('liErr'); err.textContent='';
   if(!u || !p) return err.textContent='Enter username and master password.';
@@ -534,7 +553,7 @@ async function openSession(user, key){
   }
   S = {user, key, token:hex(rand(8)), entries};
   const all = users(); const prev = all[user].lastLogin;
-  all[user].lastLogin = new Date().toISOString(); save('sv_users', all);
+  all[user].lastLogin = new Date().toISOString(); save('svault_users', all);
   audit(user,'Login success','Password + OTP verified, vault decrypted in browser');
   $('authView').classList.add('hidden'); $('lockView').classList.add('hidden');
   $('appView').classList.remove('hidden');
@@ -797,7 +816,7 @@ document.addEventListener('keydown', e=>{
   }
   if(e.key==='Escape') closeEntry();
 });
-seedDemo();
+const seedPromise = seedDemo();
 </script>
 </body>
 </html>
