@@ -1,0 +1,1 @@
+{"background_color":"#0b1226","description":"Encrypted password vault — master password + PIN + authenticator code, works offline.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"name":"SecureVault","scope":"./","short_name":"SecureVault","start_url":"./","theme_color":"#0b1226"}

@@ -104,6 +104,9 @@
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14532d;color:#dcfce7;border:1px solid var(--grn);padding:12px 22px;border-radius:12px;font-size:13.5px;font-weight:600;z-index:99;box-shadow:0 16px 40px rgba(0,0,0,.5)}
   @media(max-width:900px){.auth-wrap{grid-template-columns:1fr;margin:16px}.hero{padding:34px 28px}.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.grid4{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.main{padding:22px 18px}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1226">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 
@@ -114,7 +117,7 @@
       <div class="logo"><div class="logo-badge">🔐</div><h1>Secure<span>Vault</span></h1></div>
       <p class="lead">An encrypted password &amp; notes manager. Every entry is locked with <b>AES-256-GCM</b> using a key derived from your master password — the browser storage only ever holds ciphertext, never your real passwords.</p>
       <div class="feat"><div class="ic">🧂</div><div><b>Salted password hashing</b><p>Master password stored only as a PBKDF2-SHA256 hash (100,000 iterations, random salt).</p></div></div>
-      <div class="feat"><div class="ic">🔐</div><div><b>Three locks, one vault</b><p>Master password + secret PIN + a mobile code that changes every 10 seconds. All three are needed — password and PIN alone cannot open the vault.</p></div></div>
+      <div class="feat"><div class="ic">🔐</div><div><b>Three locks, one vault</b><p>Master password + secret PIN + a mobile code that changes every 30 seconds. All three are needed — password and PIN alone cannot open the vault.</p></div></div>
       <div class="feat"><div class="ic">⏱️</div><div><b>Session management</b><p>Random session token, 10-minute inactivity auto-logout and a one-click vault lock.</p></div></div>
       <div class="feat"><div class="ic">🛡️</div><div><b>Brute-force protection &amp; audit log</b><p>Account locks after 5 failed logins. Every login, failure and entry view is recorded.</p></div></div>
     </div>
@@ -135,12 +138,14 @@
             <b>🎓 Demo account (for sir) — three locks</b>
             <p>Step 1 Password: username <b>usman</b> · password <b>usman123</b><br>
             Step 2 PIN: <b>2468</b><br>
-            Step 3 Mobile code: har <b>10 second</b> mein badalta hai. Phone par ye page kholo aur code wahan se parho:<br>
+            Step 3 Mobile code: har <b>30 second</b> mein badalta hai. Phone par ye page kholo aur code wahan se parho:<br>
             <a href="?code=1" target="_blank" style="color:var(--acc);font-weight:700">📱 Mobile Code page kholo (?code=1)</a></p>
             <p>Authenticator app ke liye secret key (QR scan ya haath se likho):</p>
             <div class="qrbox" id="demoQr"></div>
             <div class="secret" id="demoSecret">JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP</div>
-            <p style="margin-top:10px">Note: Google Authenticator 30 second wala code banata hai, is liye is 10-second code ke liye upar wala Mobile Code page phone par kholo. Sample encrypted entries pehle se loaded hain.</p>
+            <p style="margin-top:10px">📱 <b>Authenticator app (Google Authenticator):</b> upar wala QR <b>Google Authenticator</b> app se scan karo, ya secret key haath se likho. Ye standard <b>30-second</b> code hai, har 30 second mein naya code banta hai. Purana code bilkul nahi chalega — sirf isi window ka code qabool hoga.</p>
+            <p style="margin-top:8px">🌐 <b>Bina internet:</b> poora system offline chalta hai. Code internet se nahi aata — phone aur vault dono waqt + secret key se hisaab laga kar khud code banate hain. Google Authenticator bina internet code banata hai, aur ye website bhi pehli dafa khulne ke baad cache ho jati hai, phir bina internet khul jati hai.</p>
+            <p style="margin-top:8px">Sample encrypted entries pehle se loaded hain.</p>
             <button class="btn-ghost" id="demoBtn" onclick="fillDemo()">Fill demo login</button>
           </div>
         </div>
@@ -171,11 +176,11 @@
       <div id="totpForm" class="hidden">
         <div class="steps"><div class="done">✓ Step 1 · Password</div><div class="done">✓ Step 2 · PIN</div><div class="on">Step 3 · Mobile Code</div></div>
         <h3 style="font-size:20px">📱 Step 3 — Mobile Code</h3>
-        <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:8px">PIN accepted. Enter the 6-digit code from the owner's mobile. The code changes every <b>10 seconds</b>, so a stolen password + PIN is useless without the phone.</p>
+        <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:8px">PIN accepted. Enter the 6-digit code from the owner's mobile. The code changes every <b>30 seconds</b>, so a stolen password + PIN is useless without the phone. <b>Only the current window's code works — an old code is rejected immediately.</b></p>
         <div class="demo-box" style="margin-top:16px">
           <b>📱 Code kahan se milega?</b>
-          <p style="margin-bottom:2px">Phone par <a href="?code=1" target="_blank" style="color:var(--acc);font-weight:700">Mobile Code page (?code=1)</a> kholo — wahan current 10-second code dikhega. Demo secret pehle se bhara hoga.</p>
-          <p style="text-align:center;margin:6px 0 0">Code changes in <b id="totpTimer">10</b>s · <span id="totpTries">3 tries left</span></p>
+          <p style="margin-bottom:2px">Phone par <a href="?code=1" target="_blank" style="color:var(--acc);font-weight:700">Mobile Code page (?code=1)</a> kholo — wahan current 30-second code dikhega. Demo secret pehle se bhara hoga.</p>
+          <p style="text-align:center;margin:6px 0 0">Code changes in <b id="totpTimer">30</b>s · <span id="totpTries">3 tries left</span></p>
         </div>
         <label>Mobile code (6 digits)</label><input id="totpInput" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="text-align:center;font-size:20px;letter-spacing:.4em">
         <div style="height:16px"></div>
@@ -185,7 +190,7 @@
       </div>
       <div id="setupForm" class="hidden">
         <h3 style="font-size:20px">📱 Set Up Mobile Code</h3>
-        <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:8px">Scan this QR with an authenticator app, or save the secret key below. Then enter the current code once to switch it on. Code har <b>10 second</b> mein badalta hai — phone par <a href="?code=1" target="_blank" style="color:var(--acc);font-weight:700">Mobile Code page</a> khol kar bhi code mil jayega (wahan ye secret likhna hoga).</p>
+        <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin-top:8px">Scan this QR with an authenticator app, or save the secret key below. Then enter the current code once to switch it on. Code har <b>30 second</b> mein badalta hai aur purana code bilkul nahi chalega. QR <b>Google Authenticator</b> se scan karo — standard 30-second code, bina internet chalta hai. Phone par <a href="?code=1" target="_blank" style="color:var(--acc);font-weight:700">Mobile Code page</a> bhi hai (wahan ye secret likhna hoga), lekin asli istemal authenticator app hai.</p>
         <div class="qrbox" id="setupQr"></div>
         <div class="secret" id="setupSecret">—</div>
         <div style="height:10px"></div>
@@ -206,13 +211,14 @@
   <div class="lock-wrap" style="max-width:460px">
     <div class="lock-ic">📱</div>
     <h2 style="font-size:23px">SecureVault Mobile Code</h2>
-    <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin:10px 0 6px">Ye code sirf owner ke mobile par hona chahiye. Har <b>10 second</b> mein naya code banta hai.</p>
+    <p style="color:var(--mut);font-size:13.5px;line-height:1.6;margin:10px 0 6px">Ye code sirf owner ke mobile par hona chahiye. Har <b>30 second</b> mein naya code banta hai.</p>
     <div class="code-big" id="mobileCode">------</div>
     <div class="countbar"><div id="mobileBar" style="width:100%"></div></div>
-    <p style="color:var(--mut);font-size:13px">Naya code <b id="mobileTimer">10</b> second mein</p>
+    <p style="color:var(--mut);font-size:13px">Naya code <b id="mobileTimer">30</b> second mein</p>
     <label style="text-align:left">Secret key</label>
     <input id="mobileSecret" class="mono" value="JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP">
     <p style="color:var(--mut);font-size:12.5px;line-height:1.6;margin-top:12px">Upar demo secret pehle se likha hai (sir ke demo ke liye). Apne account ke liye registration par mili hui secret key yahan likho. Asli istemal mein ye page sirf apne phone par rakho.</p>
+    <p style="color:var(--mut);font-size:12.5px;line-height:1.6;margin-top:8px">🌐 Ye page pehli dafa khulne ke baad phone mein cache ho jata hai — phir <b>bina internet</b> bhi khul jata hai, kyun ke code waqt + secret key ke hisaab se banta hai, server se nahi aata. Google Authenticator app bhi poori tarah offline chalta hai — wahi asli tareeqa hai.</p>
   </div>
   <div class="credit">Information Security Lab · Usman Akbar · 24MDBCS675 · UET Mardan</div>
 </div>
@@ -426,10 +432,10 @@ async function decryptJSON(key, rec){
 }
 async function digestHex(algo, text){ return hex(await crypto.subtle.digest(algo, enc.encode(text))); }
 
-/* ================= three-lock constants + TOTP (RFC 6238, 10s period) ================= */
+/* ================= three-lock constants + TOTP (RFC 6238, 30s period) ================= */
 const DEMO_PIN = '2468';
 const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
-const TOTP_PERIOD = 10; // seconds — code changes every 10 seconds (Usman's requirement)
+const TOTP_PERIOD = 30; // seconds — code changes every 30 seconds (Usman's requirement)
 function base32Decode(str){
   const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   str = String(str||'').toUpperCase().replace(/[^A-Z2-7]/g,'');
@@ -460,11 +466,9 @@ async function totpCode(secret, timeMs){
 async function verifyTotp(secret, code){
   code = String(code||'').trim();
   if(!/^\d{6}$/.test(code)) return false;
-  const now = Date.now();
-  for(const drift of [-1,0,1]){ // allow one 10s step of clock drift
-    if(await totpCode(secret, now + drift*TOTP_PERIOD*1000) === code) return true;
-  }
-  return false;
+  // STRICT (Usman's requirement): only the CURRENT 30-second window code works.
+  // Previous/old code is rejected immediately when the window changes — no drift allowance.
+  return (await totpCode(secret, Date.now())) === code;
 }
 function otpauthUri(user, secret){
   return 'otpauth://totp/SecureVault:' + encodeURIComponent(user) +
@@ -631,7 +635,7 @@ async function doSetupVerify(){
   const rec = users()[pending.user];
   if(!(await verifyTotp(rec.totpSecret, $('setupInput').value))){
     audit(pending.user,'Mobile code setup failed','Wrong code during setup confirmation');
-    return $('setupErr').textContent='❌ Wrong code. Mobile Code page par current code dekho, code har 10 second mein badalta hai.';
+    return $('setupErr').textContent='❌ Wrong code. Mobile Code page par current code dekho, code har 30 second mein badalta hai.';
   }
   audit(pending.user,'Mobile code enabled','Step 3 mobile code confirmed and switched on');
   const {user, key} = pending; pending=null;
@@ -728,9 +732,9 @@ async function doTotp(){
     $('totpTries').textContent = pending.tries + ' tries left';
     if(pending.tries<=0){ cancelLogin();
       $('liErr').textContent='❌ Too many wrong mobile codes. Log in again from Step 1.'; return; }
-    return $('totpErr').textContent='❌ Wrong or expired code. Code har 10 second mein badalta hai — naya code likho.';
+    return $('totpErr').textContent='❌ Wrong or expired code. Code har 30 second mein badalta hai — naya code likho.';
   }
-  audit(pending.user,'Step 3 mobile code OK','10-second mobile code verified — all three locks passed');
+  audit(pending.user,'Step 3 mobile code OK','30-second mobile code verified — all three locks passed');
   clearInterval(pending.timer);
   const {user, key} = pending; pending=null;
   await openSession(user, key);
@@ -1025,7 +1029,7 @@ document.addEventListener('keydown', e=>{
 });
 const seedPromise = seedDemo();
 renderQr('demoQr', otpauthUri('usman', DEMO_TOTP_SECRET));
-/* Mobile Code page: ?code=1 — owner's phone shows the current 10s code */
+/* Mobile Code page: ?code=1 — owner's phone shows the current 30s code */
 if(new URLSearchParams(location.search).get('code')==='1'){
   $('authView').classList.add('hidden');
   $('mobileView').classList.remove('hidden');
@@ -1037,6 +1041,11 @@ if(new URLSearchParams(location.search).get('code')==='1'){
     $('mobileBar').style.width = (left/TOTP_PERIOD*100)+'%';
   };
   updateMobile(); setInterval(updateMobile, 250);
+}
+/* Offline: cache this page (vault + ?code=1) after first load via service worker.
+   TOTP itself is offline math (time + secret), no server/internet needed. */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
